@@ -19,15 +19,15 @@ function authenticate(req, res, next) {
   }
 }
 
-function adminOnly(req, res, next) {
-  if (req.user.role !== "admin")
-    return res.status(403).json({ error: "Admin access required." });
+function adminOrManager(req, res, next) {
+  if (req.user.role !== "admin" && req.user.role !== "manager")
+    return res.status(403).json({ error: "Access denied. Admin or Manager required." });
   next();
 }
 
 // ─── GET /api/admin/leaves ───────────────────────────────────
 // Get all leave requests with employee info
-router.get("/admin/leaves", authenticate, adminOnly, (req, res) => {
+router.get("/admin/leaves", authenticate, adminOrManager, (req, res) => {
   const sql = `
     SELECT l.*, u.name AS employee_name, u.email AS employee_email
     FROM leaves l
@@ -42,7 +42,7 @@ router.get("/admin/leaves", authenticate, adminOnly, (req, res) => {
 
 // ─── PATCH /api/admin/leaves/:id ────────────────────────────
 // Approve or reject a leave request
-router.patch("/admin/leaves/:id", authenticate, adminOnly, (req, res) => {
+router.patch("/admin/leaves/:id", authenticate, adminOrManager, (req, res) => {
   const { status } = req.body;
   const { id } = req.params;
 
@@ -62,7 +62,7 @@ router.patch("/admin/leaves/:id", authenticate, adminOnly, (req, res) => {
 });
 
 // ─── GET /api/admin/users ────────────────────────────────────
-router.get("/admin/users", authenticate, adminOnly, (req, res) => {
+router.get("/admin/users", authenticate, adminOrManager, (req, res) => {
   db.query(
     "SELECT id, name, email, role, created_at FROM users ORDER BY created_at DESC",
     (err, results) => {
